@@ -47,7 +47,7 @@ export function drawScene(ctx,width,height,cells,opts){
     else poly([[x,z,y],[a,z,y],[a,z,t],[x,z,t]],col[0]);
     poly(rect(x,z,w,d,t),col[2]);
   }
-  function panel(x,z,y,w,h,fill,edge,letter=null,ink='#ffffff'){
+  function panel(x,z,y,w,h,fill,edge,letter=null,ink='#ffffff',layer=.024){
     if(c<=0.018)return;
     const pts=[[x,z,y],[x+w,z,y],[x+w,z,y+h],[x,z,y+h]];
     cb(pts,pp=>{
@@ -59,7 +59,7 @@ export function drawScene(ctx,width,height,cells,opts){
         ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=ink;
         ctx.fillText(letter,0,0,Math.hypot(b[0]-a[0],b[1]-a[1])*.92); ctx.restore();
       }
-    },.024);
+    },layer);
   }
   function windowPane(x,z,y,w,h,lit,bars){
     panel(x-.019,z,y-.025,w+.039,h+.05,sh('#ede1bc',m),null);
@@ -180,9 +180,9 @@ export function drawScene(ctx,width,height,cells,opts){
     if(tall>1.36)windowPane(X+.27,zFace,1.037,.31,.173,lit*.54,true);
     if(row||r(seed)>.58){
       const [name,col,ink]=shops[(x+z*2)%shops.length];
-      panel(X+.157,zFace+.027,.448,.55,.122,mix(sh(col,m),col,lit*.87),sh('#f0d899',m),name,mix(ink,'#fff4be',lit));
+      panel(X+.157,zFace+.027,.448,.55,.122,mix(sh(col,m),col,lit*.87),sh('#f0d899',m),name,mix(ink,'#fff4be',lit),.30);
       // On the corner of a continuous street, a second sign drops vertically beside the window.
-      if(row&&!sRow.right)panel(X+.71,zFace+.024,.633,.103,.32,mix(sh('#ae4e44',m),'#ba5647',lit),sh('#fee1a2',m));
+      if(row&&!sRow.right)panel(X+.71,zFace+.024,.633,.103,.32,mix(sh('#ae4e44',m),'#ba5647',lit),sh('#fee1a2',m),null,'#ffffff',.20);
     }
     box(X-.031,Z-.021,tall,width+.062,depth+.041,.044,[trim,side,roof]);
     box(X+.04,Z+.025,tall+.044,width-.08,.07,.08,[face,side,roof]);
