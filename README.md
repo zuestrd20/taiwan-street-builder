@@ -8,3 +8,7 @@
 * 街景在瀏覽器內自動儲存；「分享街景」會把模型快照放在網址的片段中，不會傳到伺服器。
 
 純靜態檔案，可放在 Pages 的 main/root。開發時可用 `python3 -m http.server`，規則測試 `node rules.test.mjs`。手機瀏覽器支援仍應實機驗收。
+
+## Little City 原版玩法
+
+[Little City](https://zuestrd20.github.io/taiwan-street-builder/little-city/) 保留原作居民、建築規則與操作；由固定上游版本建置，沒有沿用分析追蹤或社群後端。授權與來源見該頁的 ATTRIBUTION.txt。原版與本倉庫的台灣街屋沙盒是不同的遊玩入口。
