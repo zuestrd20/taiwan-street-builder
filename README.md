@@ -12,3 +12,5 @@
 ## Little City 原版玩法
 
 [Little City](https://zuestrd20.github.io/taiwan-street-builder/little-city/) 保留原作居民、建築規則與操作；由固定上游版本建置，沒有沿用分析追蹤或社群後端。授權與來源見該頁的 ATTRIBUTION.txt。原版與本倉庫的台灣街屋沙盒是不同的遊玩入口。
+
+開啟 Little City 左上角選單，切換「街屋外觀：原版／台灣風」。只替一般小民宅加上紅磚、騎樓式遮簷和鐵窗花，不改居民或升級規則；預設維持原版。

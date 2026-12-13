@@ -1,0 +1,255 @@
+diff --git a/src/app/main.ts b/src/app/main.ts
+index 203127a..aae612d 100644
+--- a/src/app/main.ts
++++ b/src/app/main.ts
+@@ -59,6 +59,7 @@ import { createKeeper, ID_KEY } from './towns';
+ import { dismissLoader } from './loader';
+ import { currentLang, LANG_KEY, loadLanguage, pickLang, t, type Lang } from '@/i18n';
+ import { festivalStyleFor, setFestivalStyle } from '@/style/festival-style';
++import { loadTaiwanCottage } from '@/style/taiwan-cottage';
+ 
+ function storage(): Storage | null {
+   try {
+@@ -83,6 +84,7 @@ const newSeed = (): number => hash(Date.now() | 0, 'island', Math.floor(Math.ran
+ await loadLanguage(pickLang({ param: new URLSearchParams(location.search).get('lang'), chosen: storage()?.getItem(LANG_KEY), browser: navigator.languages ?? [navigator.language], path: location.pathname }));
+ // The festival the winter brings follows the language: the Spring Festival for Chinese speakers.
+ setFestivalStyle(festivalStyleFor(currentLang()));
++loadTaiwanCottage(storage());
+ // The tab's name in the player's language (a link shared in another opens with that language's title).
+ document.title = t('Little City: A hand-drawn city builder in your browser');
+ 
+diff --git a/src/gen/house/house.gen.ts b/src/gen/house/house.gen.ts
+index d38da51..8541607 100644
+--- a/src/gen/house/house.gen.ts
++++ b/src/gen/house/house.gen.ts
+@@ -27,6 +27,8 @@ import { MeshBuilder, PATTERN, type ColorInput } from '../mesh';
+ import { emitRoof, roofField, type EdgeMode, type RoofField } from '../roof/roof';
+ import { band, leftOf, leftX, rightOf, rightX, wallEdge, wallFace, type WallEdge } from './outline';
+ import { crossGable, gableMaterial, roofDoor, skylightFrame } from './rooftop';
++import { dressTaiwanCottage, taiwanCottageBase } from './taiwan-cottage';
++import { TAIWAN_COTTAGE } from '@/style/taiwan-cottage';
+ 
+ interface Material {
+   color: ColorInput;
+@@ -81,9 +83,11 @@ function buildHouse(s: Structure, plan: ShapePlan, parts: PartRegistry): { mesh:
+   };
+   const role = plan.roles.get(s.id)?.role;
+   const tags = plan.tags.get(s.id);
+-  const persona = personalityOf(s.seed, s.color, role, s.cells.length, tags?.has('rustic') ?? false, structureStyle(plan.world, s));
++  const taiwan = taiwanCottageBase(s, plan);
++  const originalPersona = personalityOf(s.seed, s.color, role, s.cells.length, tags?.has('rustic') ?? false, structureStyle(plan.world, s));
++  const persona = taiwan === null ? originalPersona : { ...originalPersona, roofColor: TAIWAN_COTTAGE.tile, trim: TAIWAN_COTTAGE.terrazzo };
+   const features = plan.featuresByStructure.get(s.id) ?? [];
+-  const wall = tags?.has('white-walls') ? PALETTE.white : rampColor('house', s.color);
++  const wall = taiwan !== null ? TAIWAN_COTTAGE.brick : tags?.has('white-walls') ? PALETTE.white : rampColor('house', s.color);
+ 
+   // J27: a jettied cell and everything stacked on it is half-timbered.
+   const timbered = new Set<CellKey>();
+@@ -92,6 +96,7 @@ function buildHouse(s: Structure, plan: ShapePlan, parts: PartRegistry): { mesh:
+     for (let c = f.cell; has(c); c = above(c)) timbered.add(c);
+   }
+   const material = (cell: CellKey): Material => {
++    if (taiwan !== null) return { color: cell === taiwan ? TAIWAN_COTTAGE.brick : TAIWAN_COTTAGE.mortar, pattern: PATTERN.brick };
+     if (tags?.has('glass-walls')) return { color: PALETTE.glass, pattern: PATTERN.glass };
+     // R-H18: a barn is weatherboarded in plain timber, whatever colour it was placed in.
+     if (tags?.has('barn')) return { color: PALETTE.wood, pattern: PATTERN.planks };
+@@ -161,6 +166,7 @@ function buildHouse(s: Structure, plan: ShapePlan, parts: PartRegistry): { mesh:
+         return undefined;
+     }
+   });
++  if (taiwan !== null) dressTaiwanCottage(h, taiwan);
+   return { mesh: b.build(), anchors };
+ }
+ 
+diff --git a/src/gen/house/taiwan-cottage.test.ts b/src/gen/house/taiwan-cottage.test.ts
+new file mode 100644
+index 0000000..e62a8c7
+--- /dev/null
++++ b/src/gen/house/taiwan-cottage.test.ts
+@@ -0,0 +1,40 @@
++import { afterEach, expect, test } from 'vitest';
++import { key } from '@/core/grid';
++import { findDuplicateFaces, validateMesh } from '@/gen/checks';
++import { allGenerators, allParts } from '@/gen/discover';
++import { PATTERN, triangleCount } from '@/gen/mesh';
++import { resolveTown } from '@/resolve/index';
++import { flatTerrain, TownBuilder } from '@/scenario';
++import { setTaiwanCottageEnabled } from '@/style/taiwan-cottage';
++import { emptyWorld } from '@/world/world';
++
++afterEach(() => setTaiwanCottageEnabled(false));
++
++test('Taiwan cottage is a reversible mesh-only theme with unchanged anchors and town', () => {
++  const terrain = flatTerrain(77);
++  const b = new TownBuilder(emptyWorld(77), terrain);
++  b.house(10, 10, { color: 2 }).house(20, 20, { w: 2, d: 2, color: 3 });
++  const shape = resolveTown(b.world, terrain).shape;
++  const find = (x: number) => shape.structures.get(shape.structureAt.get(key(x, 1, x))!)!;
++  const cottage = find(10), large = find(20);
++  expect(shape.roles.get(cottage.id)?.role).toBe('cottage');
++  const draw = (s: typeof cottage) => allGenerators().build(s, shape, allParts());
++  const original = draw(cottage), big = draw(large);
++  const originalWorld = structuredClone(b.world);
++  setTaiwanCottageEnabled(true);
++  const themed = draw(cottage);
++  expect(themed.anchors).toEqual(original.anchors);
++  expect(themed.mesh.color).not.toEqual(original.mesh.color);
++  expect(themed.mesh.pattern).toContain(PATTERN.brick);
++  expect(triangleCount(themed.mesh)).toBeLessThan(900);
++  expect(validateMesh(themed.mesh)).toEqual([]);
++  expect(findDuplicateFaces(themed.mesh)).toBe(0);
++  expect(draw(large)).toEqual(big);
++  expect(b.world).toEqual(originalWorld);
++  const after = resolveTown(b.world, terrain).shape;
++  expect(after.structures).toEqual(shape.structures);
++  expect(after.roles).toEqual(shape.roles);
++  expect(after.features).toEqual(shape.features);
++  setTaiwanCottageEnabled(false);
++  expect(draw(cottage)).toEqual(original);
++});
+diff --git a/src/gen/house/taiwan-cottage.ts b/src/gen/house/taiwan-cottage.ts
+new file mode 100644
+index 0000000..e972680
+--- /dev/null
++++ b/src/gen/house/taiwan-cottage.ts
+@@ -0,0 +1,64 @@
++import { CELL_H, columnIndex, keyX, keyY, keyZ, type CellKey } from '@/core/grid';
++import type { ShapePlan, Structure } from '@/resolve/plan';
++import { HOUSE } from '@/style/houses';
++import { TAIWAN_COTTAGE } from '@/style/taiwan-cottage';
++import { PATTERN } from '../mesh';
++import { faceFrame } from '../frames';
++import type { House } from './house.gen';
++
++/** The only eligible shape is the ordinary grounded one-bay cottage, at most two floors. */
++export function taiwanCottageBase(s: Structure, plan: ShapePlan): CellKey | null {
++  if (!TAIWAN_COTTAGE.enabled || plan.roles.get(s.id)?.role !== 'cottage' || !s.cells.length || s.cells.length > 2) return null;
++  const ground = s.cells.reduce((a, b) => keyY(a) < keyY(b) ? a : b);
++  const x = keyX(ground), z = keyZ(ground), y = keyY(ground);
++  if (plan.terrain.height[columnIndex(x, z)] !== y) return null;
++  if (!s.cells.every(cell => keyX(cell) === x && keyZ(cell) === z && keyY(cell) <= y + 1)) return null;
++  const tags = plan.tags.get(s.id);
++  return tags?.has('glass-walls') || tags?.has('barn') || tags?.has('plank-walls') ? null : ground;
++}
++
++/**
++ * Visual porch only. The center of the existing doorway stays open; no anchor, cell,
++ * feature, collision data, path, or rule is added or replaced by this mesh.
++ */
++export function dressTaiwanCottage(h: House, ground: CellKey): void {
++  const door = h.features.find(f => f.type === 'door' && f.cell === ground && f.dir !== undefined && f.variant !== 'hatch');
++  const { b } = h;
++  if (door?.dir !== undefined) {
++    b.at(faceFrame(ground, door.dir), () => {
++      const wall = -HOUSE.inset;
++      const front = 0.075;
++      // A shallow arcade-style awning with two side posts, not a navigable extension.
++      b.with({ color: TAIWAN_COTTAGE.terrazzo, pattern: PATTERN.plaster, ink: 'taiwan-canopy' }, () => {
++        b.box([-0.38, 0.678, wall + 0.004], [0.38, 0.737, front]);
++        for (const x of [-0.323, 0.323]) b.box([x - 0.027, 0.012, 0.018], [x + 0.027, 0.675, 0.067]);
++      });
++      b.with({ color: TAIWAN_COTTAGE.terrazzoShade, pattern: PATTERN.plaster, ink: 'taiwan-plinth' }, () => {
++        for (const x of [-0.323, 0.323]) b.box([x - 0.038, 0.003, 0.006], [x + 0.038, 0.064, 0.078]);
++      });
++      b.with({ color: TAIWAN_COTTAGE.iron, ink: 'taiwan-edge' }, () => {
++        b.box([-0.37, 0.695, front + 0.001], [0.37, 0.709, front + 0.014]);
++      });
++    });
++  }
++  for (const f of h.features) {
++    if (f.type !== 'window' || f.cell === undefined || f.dir === undefined || !h.has(f.cell) || (f.variant && f.variant !== 'square')) continue;
++    // Thin wrought-iron diamond and bars on the existing casement; preserve its glass and light socket.
++    const lift = (f.params as { lift?: number } | undefined)?.lift ?? 0;
++    const midY = CELL_H * 0.54375 + lift;
++    b.at(faceFrame(f.cell, f.dir), () => {
++      const z = -HOUSE.inset + 0.052;
++      b.with({ color: TAIWAN_COTTAGE.iron, ink: 'taiwan-grille' }, () => {
++        for (const x of [-0.084, 0.084]) b.box([x - 0.006, midY - 0.144, z], [x + 0.006, midY + 0.144, z + 0.008]);
++        const pearl = 0.057, thickness = 0.009;
++        const od = [[0, pearl * 1.3], [pearl, 0], [0, -pearl * 1.3], [-pearl, 0]];
++        const inn = [[0, (pearl - thickness) * 1.3], [pearl - thickness, 0], [0, -(pearl - thickness) * 1.3], [-(pearl - thickness), 0]];
++        for (let i = 0; i < 4; i++) {
++          const j = (i + 1) % 4;
++          const a = od[i]!, bb = od[j]!, c = inn[j]!, d = inn[i]!;
++          b.quad([d[0]!, d[1]! + midY, z + 0.001], [c[0]!, c[1]! + midY, z + 0.001], [bb[0]!, bb[1]! + midY, z + 0.001], [a[0]!, a[1]! + midY, z + 0.001]);
++        }
++      });
++    });
++  }
++}
+diff --git a/src/style/taiwan-cottage.ts b/src/style/taiwan-cottage.ts
+new file mode 100644
+index 0000000..9fd3b93
+--- /dev/null
++++ b/src/style/taiwan-cottage.ts
+@@ -0,0 +1,33 @@
++// Optional façade for a narrow, ordinary cottage. No simulation rules read these values.
++import { defineStyle, setStyle } from '@/core/style';
++
++const KEY = 'littlecity-taiwan-cottage-v1';
++export const TAIWAN_COTTAGE = defineStyle('taiwan-cottage', {
++  enabled: false,
++  brick: '#ac6250',
++  mortar: '#c9896d',
++  terrazzo: '#d9c7ae',
++  terrazzoShade: '#ad9d90',
++  iron: '#294d4c',
++  trim: '#5e514c',
++  tile: '#a66f60',
++});
++
++export const taiwanCottageEnabled = (): boolean => TAIWAN_COTTAGE.enabled;
++
++export function setTaiwanCottageEnabled(value: boolean): void {
++  if (value !== TAIWAN_COTTAGE.enabled) setStyle('taiwan-cottage', 'enabled', value);
++}
++
++export function loadTaiwanCottage(storage: Pick<Storage, 'getItem'> | null): void {
++  try {
++    setTaiwanCottageEnabled(storage?.getItem(KEY) === '1');
++  } catch {
++    setTaiwanCottageEnabled(false);
++  }
++}
++
++export function saveTaiwanCottage(value: boolean, storage: Pick<Storage, 'setItem'> | null): void {
++  setTaiwanCottageEnabled(value);
++  try { storage?.setItem(KEY, value ? '1' : '0'); } catch { /* private storage may be unavailable */ }
++}
+diff --git a/src/ui/menu.ts b/src/ui/menu.ts
+index 6dfe118..09f39e3 100644
+--- a/src/ui/menu.ts
++++ b/src/ui/menu.ts
+@@ -11,7 +11,8 @@
+ // put aside until it is done; closing the menu or Back calls it off.
+ // Owner: Interface.
+ 
+-import { LANG_NAMES, LANGS, t, type Lang } from '@/i18n';
++import { currentLang, LANG_NAMES, LANGS, t, type Lang } from '@/i18n';
++import { saveTaiwanCottage, taiwanCottageEnabled } from '@/style/taiwan-cottage';
+ import { ISLAND_KIND_NAMES, ISLAND_KINDS, type IslandKind } from '@/terrain/kinds';
+ import { CHARACTER_NAMES, CHARACTERS, type Character } from '@/townmaker/character';
+ import { el, iconButton, isPhone, setIcon } from './dom';
+@@ -291,9 +292,22 @@ export function createMenu(actions: MenuActions): Menu {
+             true,
+           )
+         : null;
++    const themeLabel = (on: boolean): string => currentLang() === 'zh'
++      ? (on ? '街屋外觀：台灣風' : '街屋外觀：原版')
++      : (on ? 'Cottage look: Taiwan 台灣風' : 'Cottage look: Original 原版');
++    const theme = item('taiwan-cottage', 'paint', themeLabel(taiwanCottageEnabled()), () => {
++      const next = !taiwanCottageEnabled();
++      let storage: Storage | null = null;
++      try { storage = window.localStorage; } catch { /* visual preference can stay in memory */ }
++      saveTaiwanCottage(next, storage);
++      theme.querySelector('.lc-btn-label')!.textContent = themeLabel(next);
++      theme.setAttribute('aria-label', themeLabel(next));
++    }, true);
++    theme.title = currentLang() === 'zh' ? '只換一般小民宅的外觀，不改居民或房屋升級。' : 'Only changes the look of plain cottages, never rules or residents.';
+     panel.replaceChildren(
+       ...(actions.guide && actions.showGuide?.() ? [item('guide', 'guide', t('Almanac'), actions.guide)] : []),
+       item('grow', 'grow', t('Grow a town'), showGrow, true),
++      theme,
+       el('div', { class: 'lc-menu-rule' }),
+       ...(actions.myTowns ? [item('towns', 'towns', t('My towns'), actions.myTowns)] : []),
+       item('new', 'island', t('New island'), showIslandKinds, true),

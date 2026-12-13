@@ -14,7 +14,10 @@ git -C "$tmp" init -q
 git -C "$tmp" fetch -q --depth=1 https://github.com/yaoderek/littlecity.io.git "$pin"
 git -C "$tmp" checkout -q --detach FETCH_HEAD
 test "$(git -C "$tmp" rev-parse HEAD)" = "$pin"
+recipe_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 cd "$tmp"
+git apply --check "$recipe_dir/taiwan-cottage.patch"
+git apply "$recipe_dir/taiwan-cottage.patch"
 cat >.env.production <<'VITE_ENV'
 VITE_POSTHOG_KEY=
 VITE_POSTHOG_HOST=
@@ -39,6 +42,8 @@ s = s.replace('</a></nav>', '</a> · <a href="https://github.com/yaoderek/little
 p.write_text(s)
 PY
 npm ci --no-audit --no-fund
+npm run typecheck
+npm test -- --maxWorkers=2 src/gen/house src/life scenarios/scenarios.test.ts
 VITE_POSTHOG_KEY= VITE_POSTHOG_HOST= VITE_FORUM_URL= ./node_modules/.bin/vite build --base "$base"
 test -e dist/index.html
 grep -Fq "$base" dist/index.html
@@ -56,6 +61,6 @@ The upstream game soundtrack consists of original scores generated with FreePats
 Upright Piano KW soundfont: https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html
 The published MP3 files are original game assets; the soundfont itself is not distributed here.
 Independent build: adapted GitHub Pages paths, omitted tracking and external community integrations,
-and removed old-domain migration and verification files. No changes to simulation or controls.
+and removed old-domain migration and verification files. Optional Taiwan cottage appearance only; no changes to simulation or building controls.
 NOTICE
 cp -a dist/. "$out/"
