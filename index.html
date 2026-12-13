@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#152c29">
+<meta name="description" content="從一塊地開始，蓋出一排亮起燈的台灣街屋。">
+<title>騎樓之下｜台灣街屋沙盒</title>
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./style.css"><script type="module" src="./app.mjs"></script>
+</head>
+<body>
+<main class="shell">
+<header class="mast"><a class="wordmark" href="./" aria-label="騎樓之下首頁"><img src="./icon.svg" alt=""> 街景製造所 <span>／ 001</span></a><span class="version">街區沙盒 · 0.1</span></header>
+<section class="intro"><div><p class="eyebrow">🏠　台灣街屋沙盒</p><h1>騎樓之下<span>。</span></h1></div><div class="intro-aside"><p>從一塊地開始。三格相連，長出一排有騎樓與招牌的街屋。</p><p class="counts" id="counts">讀取街區中…</p></div></section>
+<section class="game" aria-label="街屋沙盒">
+<div class="scene" id="scene"><canvas id="map" aria-label="可操作的立體街區。點地塊建造，拖曳旋轉；也可用鍵盤方向鍵選格，Enter 放置。" tabindex="0">此玩法需要瀏覽器支援 Canvas。</canvas>
+<div class="scene-top"><div class="plate"><b id="time-label">街區日景</b><small id="scene-label">拖曳街區看不同角度</small></div>
+<button id="night" type="button" aria-pressed="false"><span>☾</span> 切換夜景</button></div>
+<div class="cam-tools" aria-label="視角控制"><button id="left" type="button" aria-label="向左旋轉">↶</button><button id="right" type="button" aria-label="向右旋轉">↷</button><button id="zoom-out" type="button" aria-label="縮小">−</button><button id="zoom-in" type="button" aria-label="放大">＋</button></div>
+<div class="scene-hint" id="hint" aria-hidden="true">點空地建街屋 · 拖曳轉動視角</div></div>
+<div class="toolbar">
+<div class="tools" aria-label="建造工具">
+<button type="button" data-mode="h" aria-pressed="true"><b>▤</b><span>街屋</span></button>
+<button type="button" data-mode="t" aria-pressed="false"><b>✾</b><span>樹</span></button>
+<button type="button" data-mode="." aria-pressed="false"><b>◇</b><span>拆除</span></button>
+</div>
+<div class="edits"><button id="undo" type="button" disabled>復原</button><button id="example" type="button">範例</button><button id="reset" type="button">清空</button><button id="share" type="button">分享街景</button></div>
+</div>
+</section>
+<p class="status" id="status" role="status" aria-live="polite">已放好一排範例街屋。想自己蓋，可以先點「清空」。</p>
+<footer>場景會存在這台裝置的瀏覽器。沒有帳號、廣告或社群功能。</footer>
+</main></body></html>
