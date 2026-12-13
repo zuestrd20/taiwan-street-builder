@@ -1,5 +1,5 @@
 import {W,H,EMPTY,HOUSE,TREE,buildable,blank,demo,get,build,counts,encode,decode,plane} from './world.mjs';
-import {drawScene,pointToTile} from './view.mjs';
+import {drawScene,pointToTile} from './view.mjs?v=2';
 const $=id=>document.getElementById(id);
 const stash='streets-under-arcades-v1';
 let saved=null, shared=null;
@@ -112,8 +112,12 @@ $('reset').addEventListener('click',()=>{setBoard(blank(),'已清空街區。可
 $('undo').addEventListener('click',()=>{if(history.length){cells=history.pop();persist();renderStats();queue();status('已復原上一步。');}});
 $('share').addEventListener('click',async()=>{
   const u=new URL(location.href);u.hash='scene='+encode(cells,night);
-  try {await navigator.clipboard.writeText(u.href);status('街景連結已複製。把網址貼給朋友，就能看這個街區。');}
-  catch {const input=document.createElement('input');input.readOnly=true;input.value=u.href;input.setAttribute('aria-label','你的街景分享連結');const s=$('status');s.replaceChildren(document.createTextNode('請複製街景連結： '),input);input.focus();input.select();}
+  const input=document.createElement('input');input.readOnly=true;input.value=u.href;
+  input.setAttribute('aria-label','你的街景分享連結');
+  const label=document.createElement('span');label.textContent='把這個街景連結貼給朋友： ';
+  $('status').replaceChildren(label,input);
+  try{await navigator.clipboard.writeText(u.href);label.textContent='街景連結已複製： ';}
+  catch{input.focus();input.select();}
 });
 renderStats();
 if(shared) status('已打開分享的街景。改動只存在自己的瀏覽器。');
